@@ -40,8 +40,8 @@ jobs:
           name: Configure CMake
           id: step6
           env:
-            CC: gcc-14
-            CXX: g++-14
+            CC: gcc-15
+            CXX: g++-15
           working-directory: ${{github.workspace}}/neo
           run: |
             sudo apt-get update
