@@ -18,6 +18,12 @@ jobs:
           with:
             submodules: recursive
             ref: master
+
+        - name: Patch OpenAL-Soft
+          id: step1d
+          run: |
+            cd vcpkg
+            git apply ../.github/tools/OpenAL-Soft_Linux_WERROR_undef_temp_fix.patch
     
         - name: Patch SDL3
           id: step1f

@@ -1,0 +1,12 @@
+diff --git a/ports/openal-soft/portfile.cmake b/ports/openal-soft/portfile.cmake
+index 0e55cb1a4f..cebd68f10c 100644
+--- a/ports/openal-soft/portfile.cmake
++++ b/ports/openal-soft/portfile.cmake
+@@ -91,6 +91,7 @@ vcpkg_cmake_configure(
+         -DALSOFT_BACKEND_PORTAUDIO=OFF
+         -DALSOFT_BACKEND_WAVE=ON
+         -DALSOFT_RTKIT=OFF
++        -DALSOFT_WERROR=ON
+     MAYBE_UNUSED_VARIABLES
+         # NOT WIN32
+         ALSOFT_BACKEND_ALSA
