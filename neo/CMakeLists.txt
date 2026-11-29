@@ -130,7 +130,7 @@ if(CMAKE_COMPILER_IS_GNUCC OR CMAKE_C_COMPILER_ID STREQUAL "Clang")
 	#add_definitions(-Wall)
 	add_definitions(-Werror=format-security)
 	add_definitions(-Werror=format)
-	set (CMAKE_CXX_STANDARD 20)
+	set (CMAKE_CXX_STANDARD 23)
 	if(CPU_TYPE)
 		add_definitions(-DCPUSTRING="${CPU_TYPE}")
 	endif()
@@ -267,8 +267,8 @@ elseif(MSVC)
 		set(CMAKE_C_FLAGS_RETWITHDEBUGSYMBOLS "${CMAKE_C_FLAGS_RELEASE} /Zi /D ID_RETAIL /D ALLOW_DEV /MP /Oi /Oy /MD /std:c17")
 		set(CMAKE_C_FLAGS_RETAIL "${CMAKE_C_FLAGS_RELEASE} /D ID_RETAIL /MP /Oi /Oy /MD /std:c17")
 		
-		set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} /MP /Ob2 /Oi /Oy /MDd /std:c++20 /std:c17 /W4")
-		set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} /MP /Oi /Oy /MD /std:c++20 /std:c17 /WX /W4 /sdl")
+		set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} /MP /Ob2 /Oi /Oy /MDd /std:c++23 /std:c17 /W4")
+		set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} /MP /Oi /Oy /MD /std:c++23 /std:c17 /WX /W4 /sdl")
 		#set(CMAKE_CXX_FLAGS_RELWITHDEBINFO "${CMAKE_CXX_FLAGS_RELWITHDEBINFO} /MP /MTd")
 		#set(CMAKE_CXX_FLAGS_MINSIZEREL "${CMAKE_CXX_FLAGS_MINSIZEREL} /MP /Oi /Oy /MT")
 		set(CMAKE_CXX_FLAGS_RETWITHDEBUGSYMBOLS "${CMAKE_CXX_FLAGS_RELEASE} /Zi /D _GLDEBUG /D XR_DEBUG /D ID_RETAIL /D ALLOW_DEV")
@@ -1966,7 +1966,8 @@ else()
             ${GLEW_LIBRARY}
 			${GLU_LIBRARY}
 			${OpenSSL_LIBRARY}
-	    ${CMAKE_DL_LIBS}
+	    	${CMAKE_DL_LIBS}
+			stdc++exp
 			)
 		if (USE_OPENXR) 
 	        target_compile_options(openxr_loader PRIVATE "-Wno-error")

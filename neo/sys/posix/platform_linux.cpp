@@ -50,6 +50,7 @@ static int cmdargc = 0;
 #include <cstring>
 // RB end
 
+#include <stacktrace>
 #ifdef ID_MCHECK
 #include <mcheck.h>
 #endif
@@ -601,69 +602,13 @@ idStr exec(const char* cmd) {
 	return result;
 }
 
-/**
- * =============================
- * 		getAddressOffset
- * =============================
- * Returns the Address offset from the address input to the base Address of the program
- * 
- * - mangledName: Mangled function name of the program used to retrieve the program's base address
- * - address: The address of the call that we want to get the offset from
- */
-void* getAddressOffset(const char* mangledName, const char* address) {
-	void* baseAddress = dlopen(NULL, RTLD_LAZY);
-	void* funcAddr = dlsym(baseAddress, mangledName);
-	Dl_info info;
-	if (dladdr(funcAddr, &info) == 0) {
-		dlclose(baseAddress);
-		return NULL;
-	}
-	dlclose(baseAddress);
-	void* paddress;
-	sscanf(address, "%p", &paddress);
-	//GK: Arithmetic operations are not allowed with void* but char is of size 1 and it can preform some arithmetic operations
-	return (void*)((char*)paddress - (char*)info.dli_fbase);
-}
-
 void Sys_GetCallStack(char* Dest) {
 	char callStack[5000];
 	sprintf(callStack, "Called: ");
-	void* stack[62];
-	//GK: addr2line is WAY TOO SLOW. So call it with all the address offsets instead of one addres at the time
-	idStr command = "addr2line -f -C -e ";
-	command.Append(Sys_EXEPath());
-	int frames = backtrace(stack, 62);
-	char** frameLines = backtrace_symbols(stack, frames);
-	for (int frame = 1; frame < frames; frame++) {
-		idStr parsedLine = idStr(frameLines[frame]);
-		ID_INT beginIndex = parsedLine.Find('(');
-		ID_INT endIndex = parsedLine.Find('+', beginIndex + 1);
-		idStr mangledName = parsedLine.SubStr(beginIndex + 1, endIndex);
-		idStr procName = parsedLine.SubStr(0, beginIndex);
-		int status;
-		int length;
-		//GK: Check if we got both the mangled function name and if the process address is the same with the EXEPath
-		if (!mangledName.IsEmpty() && !procName.Cmp(Sys_EXEPath())) {
-			char fileData[256];
-			ID_INT newBeginIndex = parsedLine.Find('[', endIndex + 1);
-			ID_INT newEndIndex = parsedLine.Find(']', newBeginIndex + 1);
-			idStr addr = parsedLine.SubStr(newBeginIndex + 1, newEndIndex);
-			void* paddr = getAddressOffset(mangledName.c_str(), addr.c_str());
-			char saddr[256];
-			sprintf(saddr, " %p", paddr);
-			command.Append(saddr);
-			
-		}
-	}
-	char prRes[4000];
-	sprintf(prRes, "%s", exec(command.c_str()).c_str());
-	idStr prResParsed = idStr(prRes);
-	idList<idStr> prResults = prResParsed.Split("\n");
-	//GK: addr2line returns it's results in the format "functionName\nFileName:LineNumber".
-	// So the loop moves on 2 steps at the time since the output is tokenized with the "\n" character
-	for (int i = 0; i < prResults.Num(); i = i + 2) {
+	std::stacktrace stacktrace = std::stacktrace::current();
+	for (int i = 1; i < stacktrace.size(); i++) {
 		char frameLine[512];
-		sprintf(frameLine, "at %s (%s)\n\t", prResults[i].c_str(), prResults[i + 1].c_str());
+		sprintf(frameLine, "at %s(%s:%d)\n\t", stacktrace[i].description().c_str(), stacktrace[i].source_file().c_str(), stacktrace[i].source_line());
 		strcat(callStack, frameLine);
 	}
 	sprintf(Dest, "%s", callStack);
