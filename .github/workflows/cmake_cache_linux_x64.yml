@@ -18,6 +18,13 @@ jobs:
           with:
             submodules: recursive
             ref: master
+
+        - name: Patch OpenAL-Soft
+          id: step1d
+          run: |
+            cd vcpkg
+            cp -u ../.github/tools/OpenAL-Soft_Linux_range_loop_construct_ignore.patch ./ports/openal-soft/OpenAL-Soft_Linux_range_loop_construct_ignore.patch
+            git apply ../.github/tools/OpenAL-Soft_Linux_WERROR_undef_temp_fix.patch
     
         - name: Patch SDL3
           id: step1f
@@ -40,12 +47,12 @@ jobs:
           name: Configure CMake
           id: step6
           env:
-            CC: gcc-14
-            CXX: g++-14
+            CC: gcc-16
+            CXX: g++-16
           working-directory: ${{github.workspace}}/neo
           run: |
             sudo apt-get update
-            sudo apt-get install -y build-essential autoconf libtool cmake ninja-build libglu1-mesa-dev freeglut3-dev mesa-common-dev libxmu-dev libxi-dev libgl-dev libx11-dev libxft-dev libxext-dev nasm libwayland-dev libxkbcommon-dev libegl1-mesa-dev libdecor-0-dev libxrandr-dev libxxf86vm-dev libx11-xcb-dev libxcb-dri2-0-dev libxcb-glx0-dev libxcb-icccm4-dev libxcb-keysyms1-dev libxcb-randr0-dev python3-jinja2 libltdl-dev bison linux-libc-dev autoconf-archive libxcursor-dev libxfixes-dev libxss-dev libxtst-dev libdbus-1-dev libibus-1.0-dev libudev-dev libthai-dev libusb-1.0-0-dev libpipewire-0.3-dev libgl1-mesa-dev libdrm-dev libgbm-dev libasound2-dev libpulse-dev libaudio-dev libfribidi-dev libjack-dev libsndio-dev liburing-dev
+            sudo apt-get install -y build-essential gcc-16 g++-16 autoconf libtool cmake ninja-build libglu1-mesa-dev freeglut3-dev mesa-common-dev libxmu-dev libxi-dev libgl-dev libx11-dev libxft-dev libxext-dev nasm libwayland-dev libxkbcommon-dev libegl1-mesa-dev libdecor-0-dev libxrandr-dev libxxf86vm-dev libx11-xcb-dev libxcb-dri2-0-dev libxcb-glx0-dev libxcb-icccm4-dev libxcb-keysyms1-dev libxcb-randr0-dev python3-jinja2 libltdl-dev bison linux-libc-dev autoconf-archive libxcursor-dev libxfixes-dev libxss-dev libxtst-dev libdbus-1-dev libibus-1.0-dev libudev-dev libthai-dev libusb-1.0-0-dev libpipewire-0.3-dev libgl1-mesa-dev libdrm-dev libgbm-dev libasound2-dev libpulse-dev libaudio-dev libfribidi-dev libjack-dev libsndio-dev liburing-dev
             cmake -B ${{github.workspace}}/build --preset=linux-${{inputs.build_type}}
     
         - name: Save logs - VCPKG

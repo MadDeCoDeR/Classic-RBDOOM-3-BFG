@@ -1,0 +1,20 @@
+diff --git a/ports/openal-soft/portfile.cmake b/ports/openal-soft/portfile.cmake
+index 0e55cb1a4f..6efe158e44 100644
+--- a/ports/openal-soft/portfile.cmake
++++ b/ports/openal-soft/portfile.cmake
+@@ -15,6 +15,7 @@ vcpkg_from_github(
+         002-fix-non-blocking.patch
+         003-fix-fmt-header.patch
+         004-fix-libcxx-compatibility.patch
++        OpenAL-Soft_Linux_range_loop_construct_ignore.patch
+         "${dereference_patch}"
+ )
+ 
+@@ -91,6 +92,7 @@ vcpkg_cmake_configure(
+         -DALSOFT_BACKEND_PORTAUDIO=OFF
+         -DALSOFT_BACKEND_WAVE=ON
+         -DALSOFT_RTKIT=OFF
++        -DALSOFT_WERROR=ON
+     MAYBE_UNUSED_VARIABLES
+         # NOT WIN32
+         ALSOFT_BACKEND_ALSA

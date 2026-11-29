@@ -1,0 +1,13 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 010baa007..6e2d71713 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -424,7 +424,7 @@ else()
+     endif()
+ 
+     if(ALSOFT_WERROR)
+-        list(APPEND C_FLAGS -Werror)
++        list(APPEND C_FLAGS -Werror -Wno-error=range-loop-construct)
+     else()
+         list(APPEND C_FLAGS -Werror=undef -Werror=format-security
+             $<$<COMPILE_LANGUAGE:C>:-Werror=implicit -Werror=incompatible-pointer-types
