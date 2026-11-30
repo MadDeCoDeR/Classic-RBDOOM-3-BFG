@@ -555,9 +555,9 @@ void idRenderBackend::Init()
 	//glConfig.extensions_string = ( const char* )glGetString( GL_EXTENSIONS );
 	//GL_CheckErrors();
 	
-	float glVersion = atof( idStr(glConfig.version_string).SubStr(0, 3) );
+	//float glVersion = atof( idStr(glConfig.version_string).SubStr(0, 3) );
 	float glslVersion = atof( glConfig.shading_language_string );
-	idLib::Printf( "OpenGL Version   : %1.1f\n", glVersion );
+	idLib::Printf( "OpenGL Version   : %s\n", glConfig.version_string);
 	idLib::Printf( "OpenGL Vendor    : %s\n", glConfig.vendor_string );
 	idLib::Printf( "OpenGL Renderer  : %s\n", glConfig.renderer_string );
 	idLib::Printf( "OpenGL GLSL      : %1.1f\n", glslVersion );
