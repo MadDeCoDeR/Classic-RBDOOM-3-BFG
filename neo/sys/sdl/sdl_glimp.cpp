@@ -364,7 +364,8 @@ static bool SetScreenParmsFullscreen( glimpParms_t parms )
 	for (int i = 0; i < modeCount; i++) {
 		int nwDiff = abs(displayModes[i]->w - parms.width);
 		int nhDiff = abs(displayModes[i]->h - parms.height);
-		int nrDiff = abs(displayModes[i]->refresh_rate - parms.displayHz);
+		int parsedRefreshRate = std::ceil(displayModes[i]->refresh_rate);
+		int nrDiff = abs(parsedRefreshRate - parms.displayHz);
 		if (nwDiff < wDiff || nhDiff < hDiff || nrDiff < rDiff) {
 			wDiff = nwDiff;
 			hDiff = nhDiff;
@@ -670,7 +671,8 @@ bool R_GetModeListForDisplay( const unsigned requestedDisplayNum, idList<vidMode
 			vidMode_t mode;
 			mode.width = m.w;
 			mode.height = m.h;
-			mode.displayHz = m.refresh_rate ? m.refresh_rate : 60; // default to 60 if unknown (0)
+			int parsedRefreshRate = std::ceil(m.refresh_rate);
+			mode.displayHz = parsedRefreshRate ? parsedRefreshRate : 60; // default to 60 if unknown (0)
 			modeList.AddUnique(mode);
 		}
 	}
@@ -722,14 +724,15 @@ bool R_GetRefreshListForDisplay(const unsigned requestedDisplayNum, idList<int>&
 		for (int i = 0; i < numModes; i++)
 		{
 			SDL_DisplayMode m = *modes[i];
-			if (refreshList.Find(m.refresh_rate) != NULL) {
+			int parsedRefreshRate = std::ceil(m.refresh_rate);
+			if (refreshList.Find(parsedRefreshRate) != NULL) {
 				continue;
 			}
 			if (m.h < 720) {
 				continue;
 			}
 
-			refreshList.AddUnique(m.refresh_rate);
+			refreshList.AddUnique(parsedRefreshRate);
 		}
 
 		if (refreshList.Num() < 1)
@@ -763,7 +766,8 @@ bool R_GetScreenResolution(const unsigned displayNum, int& w, int& h, int& hz) {
 	if (current != NULL) {
 		w = current->w;
 		h = current->h;
-		hz = current->refresh_rate;
+		int parsedRefreshRate = std::ceil(current->refresh_rate);
+		hz = parsedRefreshRate;
 		return true;
 	}
 	return false;
