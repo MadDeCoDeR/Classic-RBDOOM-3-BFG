@@ -3041,12 +3041,10 @@ void idRenderBackend::DBG_RenderDebugTools( drawSurf_t** drawSurfs, int numDrawS
 		return;
 	}
 
-	//GK: Avoid those debug function with core profile on Linux
-#ifdef __linux__
+	//GK: Avoid imidiate mode with core profile
 	if (glConfig.driverType == GLDRV_OPENGL32_CORE_PROFILE) {
 		return;
 	}
-#endif
 	
 	renderLog.OpenMainBlock( MRB_DRAW_DEBUG_TOOLS );
 	RENDERLOG_PRINTF( "---------- RB_RenderDebugTools ----------\n" );
