@@ -30,10 +30,6 @@ If you have questions concerning this license or the applicable additional terms
 #define __SDL_LOCAL_H__
 #include <SDL3/SDL.h>
 // glimp.cpp
-const int GRAB_ENABLE		= ( 1 << 0 );
-const int GRAB_REENABLE		= ( 1 << 1 );
-const int GRAB_HIDECURSOR	= ( 1 << 2 );
-const int GRAB_SETSTATE		= ( 1 << 3 );
 
 #ifdef USE_OPENXR
 #define XR_USE_GRAPHICS_API_OPENGL
@@ -51,8 +47,6 @@ const int GRAB_SETSTATE		= ( 1 << 3 );
 #include <openxr/openxr.h>
 #include <openxr/openxr_platform.h>
 #endif
-
-void GLimp_GrabInput( int flags );
 
 char*	Sys_ConsoleInput();
 
