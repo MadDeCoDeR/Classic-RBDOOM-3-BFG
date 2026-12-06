@@ -601,7 +601,7 @@ void DoomLib::SetNetworking( RecvFunc rf, SendFunc sf, SendRemoteFunc sendRemote
 
 int DoomLib::GetPlayer() 
 { 
-	return currentplayer; 
+	return currentplayer < 0 ? 0 : currentplayer; 
 }
 
 byte DoomLib::BuildSourceDest( int toNode ) {

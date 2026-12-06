@@ -72,6 +72,8 @@ const char* kbdNames[] =
 
 idCVar in_keyboard( "in_keyboard", "english", CVAR_SYSTEM | CVAR_ARCHIVE | CVAR_NOCHEAT, "keyboard layout", kbdNames, idCmdSystem::ArgCompletion_String<kbdNames> );
 
+idCVar in_mousegrab("in_mousegrab", "1", CVAR_SYSTEM | CVAR_NOCHEAT, "prevents input grabbing when it's allowed to disabled mouse grab");
+
 struct kbd_poll_t
 {
 	int key;
@@ -371,20 +373,25 @@ Sys_GrabMouseCursor
 */
 void Sys_GrabMouseCursor( bool grabIt )
 {
-	int flags;
-	
-	if( grabIt )
+	if (!window)
 	{
-		// DG: disabling the cursor is now done once in GLimp_Init() because it should always be disabled
-		flags = GRAB_ENABLE | GRAB_SETSTATE;
-		// DG end
+		common->Warning("Sys_GrabMouseCursor called without window");
+		return;
 	}
-	else
-	{
-		flags = GRAB_SETSTATE;
+
+	bool grab = SDL_GetWindowMouseGrab(window);
+	if (grab == grabIt) {
+		return; //GK: Nothing to do here
 	}
-	
-	GLimp_GrabInput( flags );
+
+
+	// DG: check for GRAB_ENABLE instead of GRAB_HIDECURSOR because we always wanna hide it
+	if (!SDL_SetWindowRelativeMouseMode(window, grabIt)) {
+		common->Warning("Sys_GrabMouseCursor: Failed to execute SDL_SetWindowRelativeMouseMode with Error: %s\n", SDL_GetError());
+	}
+	if (!SDL_SetWindowMouseGrab(window, grabIt)) {
+		common->Warning("Sys_GrabMouseCursor: Failed to execute SDL_SetWindowMouseGrab with Error: %s\n", SDL_GetError());
+	}
 }
 
 /*
@@ -611,6 +618,7 @@ void SDL_Poll()
 			{
 				bool grab = SDL_GetWindowMouseGrab(window);
 				grab = !grab;
+				in_mousegrab.SetBool(grab);
 				Sys_GrabMouseCursor(grab);
 				continue; // handle next event
 			}

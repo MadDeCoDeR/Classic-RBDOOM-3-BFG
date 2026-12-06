@@ -45,8 +45,6 @@ If you have questions concerning this license or the applicable additional terms
 #include "renderer/RenderCommon.h"
 #include "sdl_local.h"
 
-//idCVar in_nograb( "in_nograb", "0", CVAR_SYSTEM | CVAR_NOCHEAT, "prevents input grabbing" );
-
 // RB: only relevant if using SDL 2.0
 #if defined(__APPLE__) || defined(_WIN32) || defined(__linux__)
 // only core profile is supported on OS X
@@ -549,32 +547,6 @@ GLExtension_t GLimp_ExtensionPointer(const char *name) {
 	return (GLExtension_t)SDL_GL_GetProcAddress(name);
 }
 */
-
-void GLimp_GrabInput( int flags )
-{
-	bool grab = flags & GRAB_ENABLE;
-	
-	if( grab && ( flags & GRAB_REENABLE ) )
-		grab = false;
-		
-	if( flags & GRAB_SETSTATE )
-		grabbed = grab;
-		
-	/*if( in_nograb.GetBool() )
-		grab = false;*/
-		
-	if( !window )
-	{
-		common->Warning( "GLimp_GrabInput called without window" );
-		return;
-	}
-	
-	// DG: disabling the cursor is now done once in GLimp_Init() because it should always be disabled
-	
-	// DG: check for GRAB_ENABLE instead of GRAB_HIDECURSOR because we always wanna hide it
-	SDL_SetWindowRelativeMouseMode(window, flags & GRAB_ENABLE ? true : false );
-	SDL_SetWindowMouseGrab( window, grab ? true : false );
-}
 
 /*
 ====================

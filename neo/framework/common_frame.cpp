@@ -87,6 +87,7 @@ extern idCVar r_useClShader;
 extern idCVar in_photomode;
 extern idCVar stereoRender_enable;
 extern idCVar cl_inGUI;
+extern idCVar in_mousegrab;
 /*
 ===============
 idGameThread::Run
@@ -519,14 +520,22 @@ void idCommonLocal::Frame()
 		// DG: Add pause from com_pause cvar
 		// RB begin
 #if defined(USE_DOOMCLASSIC)
+		bool classicDOOMPaused = false;
+		if (IsPlayingDoomClassic()) {
+			Globals* glob = (Globals*)DoomLib::GetGlobalData(DoomLib::GetPlayer());
+			if (glob != NULL) {
+				classicDOOMPaused = glob->menuactive || (glob->gamestate == GS_DEMOLEVEL || glob->gamestate == GS_DEMOSCREEN);
+			}
+		}
 		if( com_pause.GetInteger() || console->Active() || Dialog().IsDialogActive() || session->IsSystemUIShowing()
-				|| ( game && game->InhibitControls() && !IsPlayingDoomClassic() ) )
+				|| ( game && game->InhibitControls() && !IsPlayingDoomClassic()) || (IsPlayingDoomClassic() && classicDOOMPaused) )
 #else
 		if( com_pause.GetInteger() || console->Active() || Dialog().IsDialogActive() || session->IsSystemUIShowing()
 				|| ( game && game->InhibitControls() ) )
 #endif
 			// RB end, DG end
 		{
+			Sys_GrabMouseCursor(in_mousegrab.GetBool());
 			// RB: don't release the mouse when opening a PDA or menu
 			if( console->Active() )
 			{
