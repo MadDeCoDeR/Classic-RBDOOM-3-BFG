@@ -72,7 +72,7 @@ const char* kbdNames[] =
 
 idCVar in_keyboard( "in_keyboard", "english", CVAR_SYSTEM | CVAR_ARCHIVE | CVAR_NOCHEAT, "keyboard layout", kbdNames, idCmdSystem::ArgCompletion_String<kbdNames> );
 
-idCVar in_mousegrab("in_mousegrab", "1", CVAR_SYSTEM | CVAR_NOCHEAT, "prevents input grabbing when it's allowed to disabled mouse grab");
+idCVar in_mousegrab("in_mousegrab", "0", CVAR_SYSTEM | CVAR_NOCHEAT | CVAR_ROM, "keeps in memory mouse grabbing when it's allowed to disabled mouse grab");
 
 struct kbd_poll_t
 {
@@ -260,9 +260,6 @@ void Sys_InitInput()
 	memset( &joystick_polls, 0, sizeof(joystick_polls) );
 	
 	in_keyboard.SetModified();
-	while(eventHead - eventTail < MAX_QUED_EVENTS) {
-		Sys_GenerateEvents();
-	}
 	Sys_ClearEvents();
 }
 
@@ -511,11 +508,16 @@ void SDL_Poll()
 			SDL_StopTextInput(window);
 		}
 	}
-	// loop until there is an event we care about (will return then) or no more events
+	// loop until there is an event we care about or no more events
 	while ( SDL_PollEvent( &ev ) )
 	{
 		switch (ev.type)
 		{
+			/*
+			* =====================================
+			*				Window
+			* =====================================
+			*/
 			case SDL_EVENT_WINDOW_FOCUS_GAINED:
 			{
 				// unset modifier, in case alt-tab was used to leave window and ALT is still set
@@ -549,8 +551,7 @@ void SDL_Poll()
 				// mouse has left the window
 				Sys_QueEvent(SE_MOUSE_LEAVE, 0, 0, 0, NULL, 0);
 				break;
-
-				// DG: handle resizing and moving of window
+			// DG: handle resizing and moving of window
 			case SDL_EVENT_WINDOW_RESIZED:
 			{
 				int w = ev.window.data1;
@@ -584,263 +585,238 @@ void SDL_Poll()
 				cmdSystem->BufferCommandText(CMD_EXEC_APPEND, "quit\n");
 				break;
 			}
-			continue;
-		case SDL_EVENT_KEY_DOWN:
-			if (ev.key.key == SDLK_RETURN && (ev.key.mod & SDL_KMOD_ALT) > 0)
-			{
-				// DG: go to fullscreen on current display, instead of always first display
-				int fullscreen = 0;
-				if (!renderSystem->IsFullScreen())
+			case SDL_EVENT_QUIT:
+				PushConsoleEvent("quit");
+				Sys_QueEvent(no_more_events.evType, no_more_events.evValue, no_more_events.evValue2, no_more_events.evPtrLength, no_more_events.evPtr, 0); // don't handle next event, just quit.
+				break;
+			/*
+			* =====================================
+			*				Keyboard
+			* =====================================
+			*/
+			case SDL_EVENT_KEY_DOWN: {
+				if (ev.key.key == SDLK_RETURN && (ev.key.mod & SDL_KMOD_ALT) > 0)
 				{
-					// this will be handled as "fullscreen on current window"
-					// r_fullscreen 1 means "fullscreen on first window" in d3 bfg
-					SDL_Rect* windowRect = new SDL_Rect();
-					windowRect->x = r_windowX.GetInteger();
-					windowRect->y = r_windowY.GetInteger();
-					windowRect->w = r_windowWidth.GetInteger();
-					windowRect->h = r_windowHeight.GetInteger();
-					fullscreen = SDL_GetDisplayForRect(windowRect);
-					fullscreen = SDL_DisplayIDToIndex(fullscreen);
-					delete(windowRect);
-					if (fullscreen <= 0) {
-						common->Printf("SDL3: Failed to detect Display index from Window with error message: %s\n", SDL_GetError());
+					// DG: go to fullscreen on current display, instead of always first display
+					int fullscreen = 0;
+					if (!renderSystem->IsFullScreen())
+					{
+						// this will be handled as "fullscreen on current window"
+						// r_fullscreen 1 means "fullscreen on first window" in d3 bfg
+						SDL_Rect* windowRect = new SDL_Rect();
+						windowRect->x = r_windowX.GetInteger();
+						windowRect->y = r_windowY.GetInteger();
+						windowRect->w = r_windowWidth.GetInteger();
+						windowRect->h = r_windowHeight.GetInteger();
+						fullscreen = SDL_GetDisplayForRect(windowRect);
+						fullscreen = SDL_DisplayIDToIndex(fullscreen);
+						delete(windowRect);
+						if (fullscreen <= 0) {
+							common->Printf("SDL3: Failed to detect Display index from Window with error message: %s\n", SDL_GetError());
+						}
+
 					}
-					
+					cvarSystem->SetCVarInteger("r_fullscreen", fullscreen);
+					// DG end
+					cmdSystem->BufferCommandText(CMD_EXEC_APPEND, "vid_restart\n");
+					break; // handle next event
 				}
-				cvarSystem->SetCVarInteger("r_fullscreen", fullscreen);
+
+				// DG: ctrl-g to un-grab mouse - yeah, left ctrl shoots, then just use right ctrl :)
+				if (ev.key.key == SDLK_G && (ev.key.mod & SDL_KMOD_CTRL) > 0)
+				{
+					bool grab = SDL_GetWindowMouseGrab(window);
+					grab = !grab;
+					in_mousegrab.SetBool(grab);
+					Sys_GrabMouseCursor(grab);
+					break; // handle next event
+				}
 				// DG end
-				cmdSystem->BufferCommandText(CMD_EXEC_APPEND, "vid_restart\n");
-				continue; // handle next event
+				[[fallthrough]];
 			}
-
-			// DG: ctrl-g to un-grab mouse - yeah, left ctrl shoots, then just use right ctrl :)
-			if (ev.key.key == SDLK_G && (ev.key.mod & SDL_KMOD_CTRL) > 0)
-			{
-				bool grab = SDL_GetWindowMouseGrab(window);
-				grab = !grab;
-				in_mousegrab.SetBool(grab);
-				Sys_GrabMouseCursor(grab);
-				continue; // handle next event
-			}
-			// DG end
-
 			// fall through
-		case SDL_EVENT_KEY_UP:
-		{
-
-			// DG: special case for SDL_SCANCODE_GRAVE - the console key under Esc
-			if (ev.key.scancode == SDL_SCANCODE_GRAVE)
+			case SDL_EVENT_KEY_UP:
 			{
-				key = K_GRAVE;
-				uniChar = K_BACKSPACE; // bad hack to get empty console inputline..
-			} // DG end, the original code is in the else case
-			else
-			{
-				key = SDLScanCodeToKeyNum(ev.key.scancode);
 
-				if (key == 0)
+				// DG: special case for SDL_SCANCODE_GRAVE - the console key under Esc
+				if (ev.key.scancode == SDL_SCANCODE_GRAVE)
 				{
-					// SDL2 has no ev.key.keysym.unicode anymore.. but the scancode should work well enough for console
-					if (ev.type == SDL_EVENT_KEY_DOWN) // FIXME: don't complain if this was an ASCII char and the console is open?
-						common->Warning("unmapped SDL key %d scancode %d", ev.key.key, ev.key.scancode);
-
-					continue; // just handle next event
-				}
-			}
-
-			//res.evType = SE_KEY;
-			//res.evValue = key;
-			//res.evValue2 = ev.key.state == SDL_PRESSED ? 1 : 0;
-
-			kbd_polls.Append(kbd_poll_t(key, ev.key.down == true));
-
-			if (key == K_BACKSPACE && ev.key.down == true)
-				uniChar = key;
-
-			Sys_QueEvent(SE_KEY, key, (ev.key.down == true ? 1 : 0), 0, NULL, 0);
-			//return res;
-		}
-		break;
-		case SDL_EVENT_TEXT_INPUT:
-			if (ev.text.text[0] != '\0')
-			{
-				// fill uniStr array for SE_CHAR events
-				ConvertUTF8toUTF32(ev.text.text, uniStr);
-
-				// return an event with the first/only char
-				//res.evType = SE_CHAR;
-				//res.evValue = uniStr[0];
-				
-				Sys_QueEvent(SE_CHAR, uniStr[0], 1, 0, NULL, 0);
-				
-				uniStrPos = 1;
-
-				if (uniStr[1] == 0)
+					key = K_GRAVE;
+					uniChar = K_BACKSPACE; // bad hack to get empty console inputline..
+				} // DG end, the original code is in the else case
+				else
 				{
-					// it's just this one character, clear uniStr
-					uniStr[0] = 0;
-					uniStrPos = 0;
+					key = SDLScanCodeToKeyNum(ev.key.scancode);
+
+					if (key == 0)
+					{
+						// SDL2 has no ev.key.keysym.unicode anymore.. but the scancode should work well enough for console
+						if (ev.type == SDL_EVENT_KEY_DOWN) // FIXME: don't complain if this was an ASCII char and the console is open?
+							common->Warning("unmapped SDL key %d scancode %d", ev.key.key, ev.key.scancode);
+
+						break; // just handle next event
+					}
 				}
-				
-				//return res;
+
+				kbd_polls.Append(kbd_poll_t(key, ev.key.down == true));
+
+				if (key == K_BACKSPACE && ev.key.down == true)
+					uniChar = key;
+
+				Sys_QueEvent(SE_KEY, key, (ev.key.down == true ? 1 : 0), 0, NULL, 0);
 				break;
 			}
+			case SDL_EVENT_TEXT_INPUT: {
+				if (ev.text.text[0] != '\0')
+				{
+					// fill uniStr array for SE_CHAR events
+					ConvertUTF8toUTF32(ev.text.text, uniStr);
 
-			continue; // just handle next event
+					// return an event with the first/only char
+					Sys_QueEvent(SE_CHAR, uniStr[0], 1, 0, NULL, 0);
 
-		case SDL_EVENT_MOUSE_MOTION:
-			// DG: return event with absolute mouse-coordinates when in menu
-			// to fix cursor problems in windowed mode
-			if (game && game->Shell_IsActive())
-			{
-				// res.evType = SE_MOUSE_ABSOLUTE;
-				// res.evValue = ev.motion.x;
-				// res.evValue2 = ev.motion.y;
+					uniStrPos = 1;
+
+					if (uniStr[1] == 0)
+					{
+						// it's just this one character, clear uniStr
+						uniStr[0] = 0;
+						uniStrPos = 0;
+					}
+				}
+				break;
+			}
+			/*
+			* =====================================
+			*				Mouse
+			* =====================================
+			*/
+			case SDL_EVENT_MOUSE_MOTION: {
+				const bool isConsoleActive = console->Active();
+				
+				if (isConsoleActive) {
+					SDL_ShowCursor();
+				}
+				else {
+					SDL_HideCursor();
+				}
 				Sys_QueEvent(SE_MOUSE_ABSOLUTE, ev.motion.x, ev.motion.y, 0, NULL, 0);
-			}
-			else     // this is the old, default behavior
-			{
-				// res.evType = SE_MOUSE;
-				// res.evValue = ev.motion.xrel;
-				// res.evValue2 = ev.motion.yrel;
-				Sys_QueEvent(SE_MOUSE, ev.motion.xrel, ev.motion.yrel, 0, NULL, 0);
-			}
-			// DG end
-
-			mouse_polls.Append(mouse_poll_t(M_DELTAX, ev.motion.xrel));
-			mouse_polls.Append(mouse_poll_t(M_DELTAY, ev.motion.yrel));
-
-			//return res;
-			break;
-
-		case SDL_EVENT_FINGER_DOWN:
-		case SDL_EVENT_FINGER_UP:
-		case SDL_EVENT_FINGER_MOTION:
-			continue; // Avoid 'unknown event' spam when testing with touchpad by skipping this
-
-		case SDL_EVENT_MOUSE_WHEEL:
-			//res.evType = SE_KEY;
-
-			//res.evValue = (ev.wheel.y > 0) ? K_MWHEELUP : K_MWHEELDOWN;
-			mouse_polls.Append(mouse_poll_t(M_DELTAZ, ev.wheel.y));
-
-			//res.evValue2 = 1; // for "pressed"
-			Sys_QueEvent(SE_KEY, (ev.wheel.y > 0) ? K_MWHEELUP : K_MWHEELDOWN, 1, 0, NULL, 0);
-
-			// remember mousewheel direction to issue a "not pressed anymore" event
-			mwheelRel = (ev.wheel.y > 0) ? K_MWHEELUP : K_MWHEELDOWN;
-
-			//return res;
-			break;
-
-		case SDL_EVENT_MOUSE_BUTTON_DOWN:
-		case SDL_EVENT_MOUSE_BUTTON_UP:
-			res.evType = SE_KEY;
-
-			switch (ev.button.button)
-			{
-			case SDL_BUTTON_LEFT:
-				res.evValue = K_MOUSE1;
-				mouse_polls.Append(mouse_poll_t(M_ACTION1, ev.button.down == true ? 1 : 0));
-				break;
-			case SDL_BUTTON_MIDDLE:
-				res.evValue = K_MOUSE3;
-				mouse_polls.Append(mouse_poll_t(M_ACTION3, ev.button.down == true ? 1 : 0));
-				break;
-			case SDL_BUTTON_RIGHT:
-				res.evValue = K_MOUSE2;
-				mouse_polls.Append(mouse_poll_t(M_ACTION2, ev.button.down == true ? 1 : 0));
-				break;
-
-			default:
-				// handle X1 button and above
-				if (ev.button.button <= 16) // d3bfg doesn't support more than 16 mouse buttons
-				{
-					int buttonIndex = ev.button.button - SDL_BUTTON_LEFT;
-					res.evValue = K_MOUSE1 + buttonIndex;
-					mouse_polls.Append(mouse_poll_t(M_ACTION1 + buttonIndex, ev.button.down == true ? 1 : 0));
-					break;
-				}
-				else // unsupported mouse button
-				{
-					continue; // just ignore
-				}
-			}
-
-			res.evValue2 = ev.button.down == true ? 1 : 0;
-
-			Sys_QueEvent(res.evType, res.evValue, res.evValue2, 0, NULL, 0);
-			break;
-			// GameController
-		case SDL_EVENT_JOYSTICK_AXIS_MOTION:
-		case SDL_EVENT_JOYSTICK_HAT_MOTION:
-		case SDL_EVENT_JOYSTICK_BUTTON_DOWN:
-		case SDL_EVENT_JOYSTICK_BUTTON_UP:
-		case SDL_EVENT_JOYSTICK_UPDATE_COMPLETE:
-		case SDL_EVENT_GAMEPAD_UPDATE_COMPLETE:
-			// Avoid 'unknown event' spam
-			continue;
-		case SDL_EVENT_GAMEPAD_AXIS_MOTION:
-			joyEvent = (sys_jEvents)(J_AXIS_LEFT_X + ev.gaxis.axis);
-			switch(joyEvent) {
-				case J_AXIS_LEFT_X:
-					current[reverseControllerMap[ev.gaxis.which]].LXThumb = ev.gaxis.value;
-					break;
-				case J_AXIS_LEFT_Y:
-					current[reverseControllerMap[ev.gaxis.which]].LYThumb = ev.gaxis.value;
-					break;
-				case J_AXIS_RIGHT_X:
-					current[reverseControllerMap[ev.gaxis.which]].RXThumb = ev.gaxis.value;
-					break;
-				case J_AXIS_RIGHT_Y:
-					current[reverseControllerMap[ev.gaxis.which]].RYThumb = ev.gaxis.value;
-					break;
-				case J_AXIS_LEFT_TRIG:
-					current[reverseControllerMap[ev.gaxis.which]].LTrigger = ev.gaxis.value;
-					break;
-				case J_AXIS_RIGHT_TRIG:
-					current[reverseControllerMap[ev.gaxis.which]].RTrigger = ev.gaxis.value;
-					break;
-
-			}
-			break;
-		case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
-		case SDL_EVENT_GAMEPAD_BUTTON_UP:
-			current[reverseControllerMap[ev.gbutton.which]].buttons[ev.gbutton.button] = (ev.gbutton.down == true ? 1 : 0);
-			break;
-		
-		case SDL_EVENT_GAMEPAD_ADDED:
-		case SDL_EVENT_JOYSTICK_ADDED: {
-			registerGamePad(ev.gdevice);
-			break;
-		}
-		case SDL_EVENT_GAMEPAD_REMOVED:
-		case SDL_EVENT_JOYSTICK_REMOVED: {
-			removeGamePad(ev.gdevice);
-			break;
-		}
-		//GK: Steam Deck Hack: For some reason Steam Deck spams these two events
-		case SDL_EVENT_GAMEPAD_REMAPPED:
-		case SDL_EVENT_KEYMAP_CHANGED:
-			continue;
 				
-		case SDL_EVENT_QUIT:
-			PushConsoleEvent( "quit" );
-			Sys_QueEvent(no_more_events.evType, no_more_events.evValue, no_more_events.evValue2, no_more_events.evPtrLength, no_more_events.evPtr, 0); // don't handle next event, just quit.
-			break;
-		case SDL_EVENT_USER:
-			switch( ev.user.code )
-			{
-				case SE_CONSOLE:
-					Sys_QueEvent(SE_CONSOLE, 0, 0, ( intptr_t )ev.user.data1, ev.user.data2, 0);
-					break;
-				default:
-					common->Warning( "unknown user event %u", ev.user.code );
+				mouse_polls.Append(mouse_poll_t(M_DELTAX, ev.motion.xrel));
+				mouse_polls.Append(mouse_poll_t(M_DELTAY, ev.motion.yrel));
+				break;
 			}
-			continue; // just handle next event
-		default:
-			//common->Warning( "unknown event %u", ev.type ); //GK: We don't have to log everything
-			continue; // just handle next event
+
+			case SDL_EVENT_MOUSE_WHEEL:
+				mouse_polls.Append(mouse_poll_t(M_DELTAZ, ev.wheel.y));
+
+				//res.evValue2 = 1; // for "pressed"
+				Sys_QueEvent(SE_KEY, (ev.wheel.y > 0) ? K_MWHEELUP : K_MWHEELDOWN, 1, 0, NULL, 0);
+
+				// remember mousewheel direction to issue a "not pressed anymore" event
+				mwheelRel = (ev.wheel.y > 0) ? K_MWHEELUP : K_MWHEELDOWN;
+				break;
+
+			case SDL_EVENT_MOUSE_BUTTON_DOWN:
+			case SDL_EVENT_MOUSE_BUTTON_UP:
+				res.evType = SE_KEY;
+
+				switch (ev.button.button)
+				{
+				case SDL_BUTTON_LEFT:
+					res.evValue = K_MOUSE1;
+					mouse_polls.Append(mouse_poll_t(M_ACTION1, ev.button.down == true ? 1 : 0));
+					break;
+				case SDL_BUTTON_MIDDLE:
+					res.evValue = K_MOUSE3;
+					mouse_polls.Append(mouse_poll_t(M_ACTION3, ev.button.down == true ? 1 : 0));
+					break;
+				case SDL_BUTTON_RIGHT:
+					res.evValue = K_MOUSE2;
+					mouse_polls.Append(mouse_poll_t(M_ACTION2, ev.button.down == true ? 1 : 0));
+					break;
+
+				default:
+					// handle X1 button and above
+					if (ev.button.button <= 16) // d3bfg doesn't support more than 16 mouse buttons
+					{
+						int buttonIndex = ev.button.button - SDL_BUTTON_LEFT;
+						res.evValue = K_MOUSE1 + buttonIndex;
+						mouse_polls.Append(mouse_poll_t(M_ACTION1 + buttonIndex, ev.button.down == true ? 1 : 0));
+						break;
+					}
+					else // unsupported mouse button
+					{
+						continue; // just ignore
+					}
+				}
+
+				res.evValue2 = ev.button.down == true ? 1 : 0;
+
+				Sys_QueEvent(res.evType, res.evValue, res.evValue2, 0, NULL, 0);
+				break;
+			/*
+			* =====================================
+			*				Gamepad
+			* =====================================
+			*/
+			case SDL_EVENT_GAMEPAD_AXIS_MOTION:
+				joyEvent = (sys_jEvents)(J_AXIS_LEFT_X + ev.gaxis.axis);
+				switch(joyEvent) {
+					case J_AXIS_LEFT_X:
+						current[reverseControllerMap[ev.gaxis.which]].LXThumb = ev.gaxis.value;
+						break;
+					case J_AXIS_LEFT_Y:
+						current[reverseControllerMap[ev.gaxis.which]].LYThumb = ev.gaxis.value;
+						break;
+					case J_AXIS_RIGHT_X:
+						current[reverseControllerMap[ev.gaxis.which]].RXThumb = ev.gaxis.value;
+						break;
+					case J_AXIS_RIGHT_Y:
+						current[reverseControllerMap[ev.gaxis.which]].RYThumb = ev.gaxis.value;
+						break;
+					case J_AXIS_LEFT_TRIG:
+						current[reverseControllerMap[ev.gaxis.which]].LTrigger = ev.gaxis.value;
+						break;
+					case J_AXIS_RIGHT_TRIG:
+						current[reverseControllerMap[ev.gaxis.which]].RTrigger = ev.gaxis.value;
+						break;
+
+				}
+				break;
+			case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
+			case SDL_EVENT_GAMEPAD_BUTTON_UP:
+				current[reverseControllerMap[ev.gbutton.which]].buttons[ev.gbutton.button] = (ev.gbutton.down == true ? 1 : 0);
+				break;
+		
+			case SDL_EVENT_GAMEPAD_ADDED:
+			case SDL_EVENT_JOYSTICK_ADDED: {
+				registerGamePad(ev.gdevice);
+				break;
+			}
+			case SDL_EVENT_GAMEPAD_REMOVED:
+			case SDL_EVENT_JOYSTICK_REMOVED: {
+				removeGamePad(ev.gdevice);
+				break;
+			}
+			/*
+			* =====================================
+			*				Misc
+			* =====================================
+			*/
+			case SDL_EVENT_USER:
+				switch( ev.user.code )
+				{
+					case SE_CONSOLE:
+						Sys_QueEvent(SE_CONSOLE, 0, 0, ( intptr_t )ev.user.data1, ev.user.data2, 0);
+						break;
+					default:
+						common->Warning( "unknown user event %u", ev.user.code );
+				}
+				break; // just handle next event
+			default:
+				//common->Warning( "unknown event %u", ev.type ); //GK: We don't have to log everything
+				break; // just handle next event
 		}
 	}
 	Sys_QueEvent(no_more_events.evType, no_more_events.evValue, no_more_events.evValue2, no_more_events.evPtrLength, no_more_events.evPtr, 0);
@@ -961,6 +937,12 @@ int Sys_PollMouseInputEvents( int mouseEvents[MAX_MOUSE_EVENTS][2] )
 		
 		mouseEvents[i][0] = mp.action;
 		mouseEvents[i][1] = mp.value;
+		if (mp.action == M_DELTAX) {
+			Sys_QueEvent(SE_MOUSE, mp.value, 0, 0, NULL, 0);
+		}
+		if (mp.action == M_DELTAY) {
+			Sys_QueEvent(SE_MOUSE, 0, mp.value, 0, NULL, 0);
+		}
 	}
 	
 	mouse_polls.SetNum( 0 );
