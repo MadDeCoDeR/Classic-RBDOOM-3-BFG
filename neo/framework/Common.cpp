@@ -1650,9 +1650,9 @@ void idCommonLocal::Init( int argc, const char* const* argv, const char* cmdline
 			RenderSplash();
 			//RenderSplash();
 		}
-#ifndef _WIN32
+
 		Sys_ClearEvents();
-#endif
+		usercmdGen->InhibitUsercmd(INHIBIT_SESSION, false);
 		if (com_emergencyexit.GetBool()) {
 			return;
 		}
@@ -1862,7 +1862,7 @@ void idCommonLocal::Init( int argc, const char* const* argv, const char* cmdline
 		else if (com_game_mode.GetInteger() == 3) {
 			session->GetSignInManager().RegisterLocalUser(0);
 		}
-
+		
 		session->GetAchievementSystem().CountAchievements();
 		Printf( "--- Common Initialization Complete ---\n" );
 		
