@@ -192,11 +192,12 @@ void P_MovePlayer (player_t* player)
 	ticcmd_t*		cmd;
 
 	cmd = &player->cmd;
+	int viewAngleCap = idMath::Abs(cl_freelookclamp.GetInteger()* (::g->GLOBAL_IMAGE_SCALER/3.0f)) << 19;
 
 	player->mo->angle += (cmd->angleturn << 16);
 	player->mo->viewangle += (cmd->angleview << 16) /*- ::g->assistslope*/;
 	//::g->assistslope = 0;
-	player->mo->viewangle = idMath::ClampInt((-1 * idMath::Abs(cl_freelookclamp.GetInteger()* (::g->GLOBAL_IMAGE_SCALER/3.0f))) << 19, idMath::Abs(cl_freelookclamp.GetInteger()* (::g->GLOBAL_IMAGE_SCALER/3.0f)) << 19, player->mo->viewangle);
+	player->mo->viewangle = idMath::ClampInt(-1 * viewAngleCap, viewAngleCap, player->mo->viewangle);
 
 	// Do not let the player control movement
 	//  if not ::g->onground.
