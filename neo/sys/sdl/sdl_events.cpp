@@ -260,6 +260,21 @@ void Sys_InitInput()
 	memset( &joystick_polls, 0, sizeof(joystick_polls) );
 	
 	in_keyboard.SetModified();
+	//GK: Check and register controllers already connected to the system
+	int numOfControllers = 0;
+	SDL_JoystickID* controllers = SDL_GetGamepads(&numOfControllers);
+	if (controllers != NULL) {
+		for (int i = 0; i < numOfControllers; i++) {
+			SDL_GamepadDeviceEvent event = {
+				SDL_EVENT_GAMEPAD_ADDED,
+				0,
+				SDL_GetTicksNS(),
+				controllers[i]
+			};
+			registerGamePad(event);
+		}
+		SDL_free(controllers);
+	}
 	Sys_ClearEvents();
 }
 
