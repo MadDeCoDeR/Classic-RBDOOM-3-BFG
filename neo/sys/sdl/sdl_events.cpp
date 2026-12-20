@@ -143,11 +143,6 @@ int joyAxis[MAX_JOYSTICKS][6];
 SDL_Joystick* joy = NULL;
 static SDL_Gamepad* gcontroller[MAX_JOYSTICKS] = {NULL}; //GK: Keep the SDL_Controller global in order to free the SDL_Controller when it's get disconnected
 static int registeredControllers = -1;
-static bool lowPriorityGamepad = false; //GK: Set a controller as low priority. When a controller is low priority then any other controller connected to the System will take over the master input device
-//GK: Keep track of which controllers are considered low Priority
-static idList<idStr> lowPriorityGamepadNames = {
-	"#SettingsController_SteamController"
-};
 int SDL_joystick_has_hat = 0;
 bool buttonStates[MAX_JOYSTICKS][K_LAST_KEY];	// For keeping track of button up/down events
 extern SDL_Window* window;
@@ -1208,19 +1203,12 @@ void registerGamePad(SDL_GamepadDeviceEvent event) {
 	{
 		registeredControllers++;
 		reverseControllerMap.insert(std::make_pair(event.which, registeredControllers));
-		idStr gamepadName = idStr(SDL_GetGamepadName(controller));
-		idLib::Printf("Controller Connected: %s\n", gamepadName.c_str());
+		idLib::Printf("Controller Connected: %s\n", SDL_GetGamepadName(controller));
 		gcontroller[registeredControllers] = controller;
 		//GK: Enable controller layout if there is one controller connected
-		if (session->GetSignInManager().GetMasterLocalUser() != NULL || lowPriorityGamepad) {
+		if (session->GetSignInManager().GetMasterLocalUser() != NULL) {
 			idLocalUserWin* user = dynamic_cast<idLocalUserWin*>(session->GetSignInManager().GetMasterLocalUser());
 			user->SetInputDevice(registeredControllers);
-			lowPriorityGamepad = false;
-			for (int i = 0; i < lowPriorityGamepadNames.Num(); i++) {
-				if (!lowPriorityGamepadNames[i].Cmp(gamepadName)) {
-					lowPriorityGamepad = true;
-				}
-			}
 		}
 	} else {
 		idLib::Printf("Error Initializing controller: %s\n", SDL_GetError());
