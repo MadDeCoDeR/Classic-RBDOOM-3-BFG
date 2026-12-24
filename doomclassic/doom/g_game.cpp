@@ -304,7 +304,7 @@ void G_BuildTiccmd (ticcmd_t* cmd, idUserCmdMgr * userCmdMgr, int newTics )
 		if (::g->netgame) {
 			numCommands = userCmdMgr->GetPlayerCmds( lobbyIndex, tech5commands, 2);
 		} else {
-			numCommands = userCmdMgr->GetClassicPlayerCmds( lobbyIndex, tech5commands, 2);
+			numCommands = userCmdMgr->GetClassicPlayerCmds( game->GetLocalClientNum(), tech5commands, 2);
 		}
 
 		usercmd_t prevTech5Command;
