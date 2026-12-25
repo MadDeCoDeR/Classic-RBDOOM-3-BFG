@@ -63,6 +63,8 @@ extern idCVar com_emergencyexit;
 //GK: This functions will register any newly connected gamepad and remove any connected one.
 void registerGamePad(SDL_GamepadDeviceEvent event);
 void removeGamePad(SDL_GamepadDeviceEvent event);
+//GK: Change active gamepad to the selected one (this is helpfull when using multiple controllers on Classic DOOM)
+void changeGamePad(int controller); 
 //GK End
 
 const char* kbdNames[] =
@@ -145,6 +147,8 @@ static SDL_Gamepad* gcontroller[MAX_JOYSTICKS] = {NULL}; //GK: Keep the SDL_Cont
 static int registeredControllers = -1;
 int SDL_joystick_has_hat = 0;
 bool buttonStates[MAX_JOYSTICKS][K_LAST_KEY];	// For keeping track of button up/down events
+bool joyMod = false; //GK: Similar to Keyboard keyMods (alt, ctrl e.t.c) keep track if the select key is press and hold and use it for shortcuts with a controller
+static int currentController;
 extern SDL_Window* window;
 
 
@@ -800,10 +804,31 @@ void SDL_Poll()
 				}
 				break;
 			case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
-			case SDL_EVENT_GAMEPAD_BUTTON_UP:
+				{
+					//GK: If joymod is not active, just check if it's going to get active. If it is active then check for combination keys and apply the right logic
+					if (!joyMod) {
+						if (ev.gbutton.button == SDL_GAMEPAD_BUTTON_BACK && ev.gbutton.down == true) {
+							joyMod = true;
+						}
+					} else {
+						if ((ev.gbutton.button == SDL_GAMEPAD_BUTTON_DPAD_UP || ev.gbutton.button == SDL_GAMEPAD_BUTTON_DPAD_DOWN) && ev.gbutton.down == true) {
+							int direction = ev.gbutton.button == SDL_GAMEPAD_BUTTON_DPAD_UP ? 1 : -1;
+							int controller = currentController;
+							if (controller > -1) {
+								controller += direction;
+								changeGamePad(controller);
+							}
+						}
+					}
+
+				}
+			case SDL_EVENT_GAMEPAD_BUTTON_UP: {
+				if (joyMod && ev.gbutton.button == SDL_GAMEPAD_BUTTON_BACK && ev.gbutton.down == false) {
+					joyMod = false;
+				}
 				current[reverseControllerMap[ev.gbutton.which]].buttons[ev.gbutton.button] = (ev.gbutton.down == true ? 1 : 0);
 				break;
-		
+			}
 			case SDL_EVENT_GAMEPAD_ADDED:
 			case SDL_EVENT_JOYSTICK_ADDED: {
 				registerGamePad(ev.gdevice);
@@ -1192,6 +1217,20 @@ bool Sys_hasConnectedController() {
 	return hasConnected;
 }
 
+void changeGamePad(int controller) {
+	if (controller == -1)
+		return;
+	SDL_Gamepad* gamepad = gcontroller[controller];
+	if (gamepad == NULL)
+		return;
+	idLib::Printf("Switching to Controller: %s\n", SDL_GetGamepadName(gamepad));
+	currentController = controller;
+	if (session->GetSignInManager().GetMasterLocalUser() != NULL) {
+		idLocalUserWin* user = dynamic_cast<idLocalUserWin*>(session->GetSignInManager().GetMasterLocalUser());
+		user->SetInputDevice(controller);
+	}
+}
+
 void registerGamePad(SDL_GamepadDeviceEvent event) {
 	SDL_Gamepad* controller = NULL;
 	//GK: Avoid duplicate events.
@@ -1206,10 +1245,7 @@ void registerGamePad(SDL_GamepadDeviceEvent event) {
 		idLib::Printf("Controller Connected: %s\n", SDL_GetGamepadName(controller));
 		gcontroller[registeredControllers] = controller;
 		//GK: Enable controller layout if there is one controller connected
-		if (session->GetSignInManager().GetMasterLocalUser() != NULL) {
-			idLocalUserWin* user = dynamic_cast<idLocalUserWin*>(session->GetSignInManager().GetMasterLocalUser());
-			user->SetInputDevice(registeredControllers);
-		}
+		changeGamePad(registeredControllers);
 	} else {
 		idLib::Printf("Error Initializing controller: %s\n", SDL_GetError());
 	}
