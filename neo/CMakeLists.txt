@@ -77,6 +77,8 @@ option (IGNORE_IMPORTED_CONFIG
 
 option (USE_SDL_WIN32
 					"Use SDL instead of Win32 for Windows" OFF)
+option (USE_STD_EXP
+					"Linux ONLY: Set if STD Expirimental is available for callstack creation" ON)
 
 if (CMAKE_CL_64)
 	set(CPU_ARCH x64)
@@ -368,13 +370,20 @@ endif(USE_SYSTEM_ZLIB)
 
 if (ZLIB_FOUND)
     include_directories(${ZLIB_INCLUDE_DIRS})
-	if (MSVC AND ALL_STATIC)
-		set(ZLIB_LIBRARY ZLIB::ZLIB)
-	else()
-		set(ZLIB_LIBRARY ${ZLIB_LIBRARIES})
-	endif()
+	set(ZLIB_LIBRARY ZLIB::ZLIB)
 else (ZLIB_FOUND)
     include_directories("libs/zlib")
+	#GK: Copied from Zlib's CMakeLists
+	include(CheckTypeSize)
+	#
+	# Check to see if we have large file support
+	#
+	set(CMAKE_REQUIRED_DEFINITIONS -D_LARGEFILE64_SOURCE=1)
+	check_type_size(off64_t OFF64_T)
+	unset(CMAKE_REQUIRED_DEFINITIONS) # clear variable
+	if (HAVE_OFF64_T)
+		add_definitions(-D_LARGEFILE64_SOURCE=1)
+	endif()
     set(ZLIB_LIBRARY "" )
 endif (ZLIB_FOUND)
 
@@ -1967,8 +1976,11 @@ else()
 			${GLU_LIBRARY}
 			${OpenSSL_LIBRARY}
 	    	${CMAKE_DL_LIBS}
-			stdc++exp
 			)
+		if (USE_STD_EXP)
+			add_definitions(-DHAS_STDEXP)
+			target_link_libraries(DoomBFA stdc++exp)
+		endif()
 		if (USE_OPENXR) 
 	        target_compile_options(openxr_loader PRIVATE "-Wno-error")
 			target_link_options(DoomBFA PRIVATE -lX11)
