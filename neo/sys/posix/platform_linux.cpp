@@ -40,7 +40,9 @@ If you have questions concerning this license or the applicable additional terms
 #include <dlfcn.h>
 // DG: needed for Sys_ReLaunch()
 #include <dirent.h>
+#ifdef HAS_STDEXP
 #include <execinfo.h>
+#endif
 static const char** cmdargv = NULL;
 static int cmdargc = 0;
 // DG end
@@ -603,6 +605,7 @@ idStr exec(const char* cmd) {
 }
 
 void Sys_GetCallStack(char* Dest) {
+#ifdef HAS_STDEXP
 	char callStack[5000];
 	sprintf(callStack, "Called: ");
 	std::stacktrace stacktrace = std::stacktrace::current();
@@ -612,6 +615,7 @@ void Sys_GetCallStack(char* Dest) {
 		strcat(callStack, frameLine);
 	}
 	sprintf(Dest, "%s", callStack);
+#endif
 }
 
 int Sys_Wcstrtombstr(char* Dest, const wchar_t* Source, size_t size) {
