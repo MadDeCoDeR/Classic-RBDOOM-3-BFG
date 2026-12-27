@@ -1351,11 +1351,9 @@ void Sys_Init() {
 	//GK: Use ONLY either XInput driver (Win Vista - 8.1) or Windows.Gaming.Input driver (Win10 or newer)
 	SDL_SetHint(SDL_HINT_JOYSTICK_DIRECTINPUT, "0");
 	SDL_SetHint(SDL_HINT_XINPUT_ENABLED, IsWindows10OrGreater() ? "0" : "1");
-	SDL_SetHint(SDL_HINT_JOYSTICK_WGI, IsWindows10OrGreater() ? "1" : "0");
-	SDL_SetHint(SDL_HINT_JOYSTICK_RAWINPUT, "0");
-	SDL_SetHint(SDL_HINT_JOYSTICK_RAWINPUT_CORRELATE_XINPUT, "0");
 	SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI, "0");
-	SDL_SetHint(SDL_HINT_JOYSTICK_GAMEINPUT, "0");
+	SDL_SetHint(SDL_HINT_JOYSTICK_GAMEINPUT, IsWindows10OrGreater() ? "1" : "0");
+	SDL_SetHint(SDL_HINT_WINDOWS_GAMEINPUT, IsWindows10OrGreater() ? "1" : "0");
 	if (!SDL_WasInit(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD))
 	{
 		if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD))
