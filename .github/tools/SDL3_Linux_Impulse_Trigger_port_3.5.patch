@@ -1,0 +1,12 @@
+diff --git a/ports/sdl3/portfile.cmake b/ports/sdl3/portfile.cmake
+index c6d02424b7..cd95c07d6c 100644
+--- a/ports/sdl3/portfile.cmake
++++ b/ports/sdl3/portfile.cmake
+@@ -52,6 +52,7 @@ vcpkg_from_github(
+         libusb-pkgconfig.patch
+         require-dependencies.patch
+         runtime-loaded-dependencies.patch
++        linux_trigger_rumble_3.5.patch
+ )
+ 
+ string(COMPARE EQUAL "${VCPKG_LIBRARY_LINKAGE}" "static" SDL_STATIC)
