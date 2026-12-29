@@ -1348,9 +1348,9 @@ void Sys_Init() {
 #ifndef USE_SDL_WIN32
 	win32.g_Joystick.Init();
 #else
-	//GK: Use ONLY either XInput driver (Win Vista - 8.1) or Windows.Gaming.Input driver (Win10 or newer)
+	//GK: Use ONLY either XInput driver (Win Vista - 8.1) or GameInput driver (Win10 or newer). Keep XInput always on for fallback
 	SDL_SetHint(SDL_HINT_JOYSTICK_DIRECTINPUT, "0");
-	SDL_SetHint(SDL_HINT_XINPUT_ENABLED, IsWindows10OrGreater() ? "0" : "1");
+	SDL_SetHint(SDL_HINT_XINPUT_ENABLED,"1");
 	SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI, "0");
 	SDL_SetHint(SDL_HINT_JOYSTICK_GAMEINPUT, IsWindows10OrGreater() ? "1" : "0");
 	SDL_SetHint(SDL_HINT_WINDOWS_GAMEINPUT, IsWindows10OrGreater() ? "1" : "0");
