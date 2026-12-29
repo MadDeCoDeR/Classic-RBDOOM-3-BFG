@@ -1,6 +1,70 @@
 DOOM-BFA Release Notes - https://github.com/MadDeCoDeR/Classic-RBDOOM-3-BFG
 
 Thank you for downloading DOOM-BFA.
+_______________________________________
+
+29 December 2026 - DOOM-BFA 1.4.5
+_______________________________________
+
+[Classic DOOM]
+
+- Fix issue when loading png and jpeg images
+
+- Fix memory issues with img2lmp cache
+
+- Fix issue overriding the original Ultimate DOOM epidsodes with EXPINFO
+
+- Add support for XWINTER script files
+
+- Add minor optimization for Freelook
+
+- Use D3's local client number when retrieving input for single player
+
+[DOOM 3]
+
+- Fixed issue with menu navigation when there are hidden menu options
+
+- Fix issue with subtitle folder detection
+
+- Increase max FOV to 130
+
+[Engine]
+
+- Fix issue with missing Win32 binding retrieval on SDL and Update OpenXR depedency
+
+- Code clean up on sdl_glimp
+
+- Fix Fullscreen approximate resolution detection
+
+- Enable Serialization Sanitizing
+
+- Fix issue with OpenXR and Linux
+
+- Improve compatibility with OpenGL 3.2
+
+- Retrieve CPU vendor id and name (OS specific)
+
+- Make sdl_glimp pixel format selection simpler
+
+- Update to stdC++23 and replace addr2line with std::stacktrace on Linux
+
+- Show Full OpenGL Version string on Logs
+
+- Round up refresh rates when retrieved by the system (for example 59.997Hz becomes 60Hz)
+
+- Skip imidiate mode debug tools when OpenGL core profile is active (They are no longer available on core profile)
+
+- Simplify and improve mouse grab logic and allow Classic DOOM to also release the mouse
+
+- Clean up SDL events and make mouse movement events to be more similar to the old Windows implementation
+
+- Fixed Sys_QueEvent overflow warnings
+
+- Fix issue where already connected controllers are not recognezed
+
+- Add controller button shortcut in order to switch between controllers (Press and hold SELECT and then press DPAD UP or DPAD DOWN)
+
+- Update vcpkg depedencies with SDL 3.5.2 preview (Also start using GameInput on Windows (GameInput installation is required))
 
 _______________________________________
 
